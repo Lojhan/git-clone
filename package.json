@@ -1,0 +1,27 @@
+{
+  "name": "@git-clone/core",
+  "version": "0.1.0",
+  "description": "A fully compliant Git implementation from scratch in TypeScript",
+  "type": "module",
+  "bin": {
+    "git-ts": "./bin/git-ts.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx/esm --test tests/**/*.test.ts",
+    "test:watch": "node --import tsx/esm --test --watch tests/**/*.test.ts",
+    "test:coverage": "node --import tsx/esm --test --experimental-test-coverage tests/**/*.test.ts",
+    "cli": "node --import tsx/esm src/cli/index.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.3",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "tsx": "^4.21.0"
+  }
+}
