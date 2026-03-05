@@ -58,7 +58,7 @@ type Capabilities = typeof UPLOAD_PACK_CAPABILITIES_V1[number];
  */
 export function buildRefAdvertisement(
   refs: Map<string, ObjectId>,
-  capabilities: Capabilities[] = UPLOAD_PACK_CAPABILITIES_V1,
+  capabilities: ReadonlyArray<Capabilities> = UPLOAD_PACK_CAPABILITIES_V1,
 ): Buffer {
   const sorted = [...refs.entries()].sort(([a], [b]) => a.localeCompare(b));
   const parts: Buffer[] = [];

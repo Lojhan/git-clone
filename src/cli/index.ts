@@ -44,6 +44,7 @@ async function runCommand(cmd: string, argv: string[]): Promise<void> {
     case 'branch':     return cmdBranch(argv);
     case 'tag':        return cmdTag(argv);
     case 'fetch':      return cmdFetch(argv);
+    case 'push':       return cmdPush(argv);
     case 'checkout':   return cmdCheckout(argv);
     case 'hash-object':return cmdHashObject(argv);
     case 'cat-file':   return cmdCatFile(argv);
@@ -222,6 +223,43 @@ async function cmdFetch(argv: string[]): Promise<void> {
   }
 }
 
+async function cmdPush(argv: string[]): Promise<void> {
+  const { push } = await import('../transport/push.js');
+  const { Repository } = await import('../repository/repository.js');
+  const force    = argv.includes('-f') || argv.includes('--force');
+  const remote   = argv.find(a => !a.startsWith('-')) ?? 'origin';
+  // remaining non-flag args after remote name are refspecs
+  const refspecs = argv.filter(a => !a.startsWith('-') && a !== remote);
+  const repo     = await Repository.open(process.cwd());
+
+  // Build auth header from env token (GH_TOKEN, GITHUB_TOKEN, or GIT_TOKEN)
+  const token = process.env['GH_TOKEN'] ?? process.env['GITHUB_TOKEN'] ?? process.env['GIT_TOKEN'];
+  const httpOptions = token
+    ? { headers: { Authorization: `Basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}` } }
+    : undefined;
+
+  const result = await push(repo, {
+    remote,
+    force,
+    ...(refspecs.length > 0 ? { refspecs } : {}),
+    ...(httpOptions ? { httpOptions } : {}),
+  });
+
+  if (result.objectCount > 0) {
+    console.log(`Writing objects: 100% (${result.objectCount}/${result.objectCount}), done.`);
+  }
+  for (const r of result.refs) {
+    if (r.ok) {
+      console.log(`  * [new branch]  ${remote} -> ${r.refName}`);
+    } else {
+      console.error(`  ! [rejected]    ${r.refName}: ${r.message ?? 'unknown error'}`);
+    }
+  }
+  if (result.refs.length === 0 && result.objectCount === 0) {
+    console.log('Everything up-to-date');
+  }
+}
+
 async function cmdCheckout(argv: string[]): Promise<void> {
   const { checkout }   = await import('../plumbing/checkout.js');
   const { createBranch } = await import('../plumbing/branch.js');
@@ -323,6 +361,7 @@ Common commands:
   branch [<name> | -d <name>]        List / create / delete branches
   tag [<name> | -d <name>]           List / create / delete tags
   fetch [<remote>]                   Download from remote
+  push [<remote>] [<refspec>...]     Upload to remote
   checkout [-b] <branch>             Switch branches
   hash-object [-w] [-t <type>] <f>   Hash an object
   cat-file (-t | -s | -p) <oid>      Inspect an object
